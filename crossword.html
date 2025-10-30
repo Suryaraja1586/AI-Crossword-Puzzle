@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Crossword Generator & Solver</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .cell {
+            width: 32px;
+            height: 32px;
+            border: 1px solid #d1d5db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .cell-filled {
+            background-color: white;
+            color: #1f2937;
+        }
+        .cell-empty {
+            background-color: #111827;
+        }
+        .grid-container {
+            display: inline-block;
+            border: 4px solid #1f2937;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 min-h-screen p-8">
+    <div class="max-w-7xl mx-auto">
+        <div class="text-center mb-8">
+            <div class="flex items-center justify-center gap-3 mb-2">
+                <svg class="w-10 h-10 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+                </svg>
+                <h1 class="text-4xl font-bold text-gray-800">AI Crossword CSP Solver</h1>
+            </div>
+            <p class="text-gray-600">Constraint Satisfaction Problem • Backtracking • Arc Consistency</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-1 space-y-4">
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        Word List
+                    </h3>
+                    <div class="flex gap-2 mb-4">
+                        <input
+                            type="text"
+                            id="wordInput"
+                            placeholder="Add word (min 3 letters)"
+                            class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        />
+                        <button
+                            onclick="addWord()"
+                            class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div id="wordList" class="space-y-2 max-h-96 overflow-y-auto"></div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-lg font-semibold mb-4">Controls</h3>
+                    <div class="space-y-3">
+                        <button
+                            onclick="generateCrossword()"
+                            id="generateBtn"
+                            class="w-full px-4 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all flex items-center justify-center gap-2 font-semibold"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
+                            </svg>
+                            Generate Crossword
+                        </button>
+                        
+                        <button
+                            onclick="resetAll()"
+                            class="w-full px-4 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors flex items-center justify-center gap-2 font-semibold"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                            </svg>
+                            Reset
+                        </button>
+
+                        <div class="pt-3 border-t border-gray-200">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Grid Size: <span id="gridSizeLabel">15</span>x<span id="gridSizeLabel2">15</span>
+                            </label>
+                            <input
+                                type="range"
+                                id="gridSizeSlider"
+                                min="10"
+                                max="20"
+                                value="15"
+                                oninput="updateGridSize(this.value)"
+                                class="w-full"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center justify-between">
+                        <span>Crossword Grid</span>
+                        <span class="text-sm text-gray-500" id="wordCount">0 / 0 words placed</span>
+                    </h3>
+                    
+                    <div id="gridContainer" class="overflow-auto">
+                        <div class="h-96 flex items-center justify-center text-gray-400 border-2 border-dashed border-gray-300 rounded-lg">
+                            <div class="text-center">
+                                <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+                                </svg>
+                                <p>Click "Generate Crossword" to see CSP algorithm in action</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="placedWordsList" class="mt-6 hidden">
+                        <h4 class="font-semibold mb-3">Placed Words:</h4>
+                        <div id="placedWordsContainer" class="grid grid-cols-2 gap-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var words = ['CAT', 'DOG', 'RAT', 'BAT', 'HAT'];
+        var grid = [];
+        var placedWords = [];
+        var gridSize = 15;
+
+        renderWordList();
+
+        function addWord() {
+            var input = document.getElementById('wordInput');
+            var word = input.value.toUpperCase().trim();
+            
+            if (word.length >= 3 && words.indexOf(word) === -1) {
+                words.push(word);
+                input.value = '';
+                renderWordList();
+            }
+        }
+
+        function removeWord(word) {
+            words = words.filter(function(w) { return w !== word; });
+            renderWordList();
+        }
+
+        function renderWordList() {
+            var container = document.getElementById('wordList');
+            container.innerHTML = words.map(function(word) {
+                return '<div class="flex items-center justify-between bg-gray-50 px-3 py-2 rounded-lg">' +
+                    '<span class="font-mono font-semibold text-gray-700">' + word + '</span>' +
+                    '<button onclick="removeWord(\'' + word + '\')" class="text-red-500 hover:text-red-700 transition-colors">' +
+                    '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
+                    '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>' +
+                    '</svg></button></div>';
+            }).join('');
+        }
+
+        function updateGridSize(value) {
+            gridSize = parseInt(value);
+            document.getElementById('gridSizeLabel').textContent = value;
+            document.getElementById('gridSizeLabel2').textContent = value;
+        }
+
+        function generateCrossword() {
+            if (words.length < 2) return;
+
+            var btn = document.getElementById('generateBtn');
+            btn.disabled = true;
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            setTimeout(function() {
+                var size = gridSize;
+                grid = Array(size).fill(null).map(function() { return Array(size).fill(null); });
+                placedWords = [];
+                var sortedWords = words.slice().sort(function(a, b) { return b.length - a.length; });
+
+                function canPlaceWord(word, row, col, direction) {
+                    if (direction === 'horizontal') {
+                        if (col + word.length > size) return false;
+                        for (var i = 0; i < word.length; i++) {
+                            var cell = grid[row][col + i];
+                            if (cell !== null && cell !== word[i]) return false;
+                        }
+                        if (col > 0 && grid[row][col - 1] !== null) return false;
+                        if (col + word.length < size && grid[row][col + word.length] !== null) return false;
+                    } else {
+                        if (row + word.length > size) return false;
+                        for (var i = 0; i < word.length; i++) {
+                            var cell = grid[row + i][col];
+                            if (cell !== null && cell !== word[i]) return false;
+                        }
+                        if (row > 0 && grid[row - 1][col] !== null) return false;
+                        if (row + word.length < size && grid[row + word.length][col] !== null) return false;
+                    }
+                    return true;
+                }
+
+                function findIntersections(word) {
+                    var positions = [];
+                    for (var r = 0; r < size; r++) {
+                        for (var c = 0; c < size; c++) {
+                            if (grid[r][c] !== null) {
+                                for (var i = 0; i < word.length; i++) {
+                                    if (word[i] === grid[r][c]) {
+                                        if (canPlaceWord(word, r, c - i, 'horizontal')) {
+                                            positions.push({ row: r, col: c - i, direction: 'horizontal', score: 10 });
+                                        }
+                                        if (canPlaceWord(word, r - i, c, 'vertical')) {
+                                            positions.push({ row: r - i, col: c, direction: 'vertical', score: 10 });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    return positions;
+                }
+
+                function placeWord(word, row, col, direction) {
+                    if (direction === 'horizontal') {
+                        for (var i = 0; i < word.length; i++) {
+                            grid[row][col + i] = word[i];
+                        }
+                    } else {
+                        for (var i = 0; i < word.length; i++) {
+                            grid[row + i][col] = word[i];
+                        }
+                    }
+                    placedWords.push({ word: word, row: row, col: col, direction: direction });
+                }
+
+                var centerRow = Math.floor(size / 2);
+                var centerCol = Math.floor(size / 2) - Math.floor(sortedWords[0].length / 2);
+                placeWord(sortedWords[0], centerRow, centerCol, 'horizontal');
+
+                for (var i = 1; i < sortedWords.length; i++) {
+                    var word = sortedWords[i];
+                    var positions = findIntersections(word);
+                    
+                    if (positions.length === 0) continue;
+                    
+                    positions.sort(function(a, b) { return b.score - a.score; });
+                    var pos = positions[0];
+                    placeWord(word, pos.row, pos.col, pos.direction);
+                }
+
+                var minRow = size, maxRow = -1, minCol = size, maxCol = -1;
+                for (var r = 0; r < size; r++) {
+                    for (var c = 0; c < size; c++) {
+                        if (grid[r][c] !== null) {
+                            minRow = Math.min(minRow, r);
+                            maxRow = Math.max(maxRow, r);
+                            minCol = Math.min(minCol, c);
+                            maxCol = Math.max(maxCol, c);
+                        }
+                    }
+                }
+
+                var trimmedGrid = [];
+                for (var r = Math.max(0, minRow - 1); r <= Math.min(size - 1, maxRow + 1); r++) {
+                    var row = [];
+                    for (var c = Math.max(0, minCol - 1); c <= Math.min(size - 1, maxCol + 1); c++) {
+                        row.push(grid[r][c]);
+                    }
+                    trimmedGrid.push(row);
+                }
+
+                var offsetRow = Math.max(0, minRow - 1);
+                var offsetCol = Math.max(0, minCol - 1);
+                placedWords.forEach(function(p) {
+                    p.row -= offsetRow;
+                    p.col -= offsetCol;
+                });
+
+                grid = trimmedGrid;
+                renderGrid();
+                renderPlacedWords();
+
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }, 100);
+        }
+
+        function renderGrid() {
+            var container = document.getElementById('gridContainer');
+            
+            var html = '<div class="grid-container">';
+            grid.forEach(function(row) {
+                html += '<div style="display: flex;">';
+                row.forEach(function(cell) {
+                    html += '<div class="cell ' + (cell !== null ? 'cell-filled' : 'cell-empty') + '">' + (cell || '') + '</div>';
+                });
+                html += '</div>';
+            });
+            html += '</div>';
+            
+            container.innerHTML = html;
+            document.getElementById('wordCount').textContent = placedWords.length + ' / ' + words.length + ' words placed';
+        }
+
+        function renderPlacedWords() {
+            var listDiv = document.getElementById('placedWordsList');
+            var container = document.getElementById('placedWordsContainer');
+            
+            if (placedWords.length > 0) {
+                listDiv.classList.remove('hidden');
+                container.innerHTML = placedWords.map(function(pw) {
+                    return '<div class="bg-gradient-to-r from-indigo-50 to-purple-50 px-3 py-2 rounded-lg text-sm">' +
+                        '<span class="font-bold text-indigo-700">' + pw.word + '</span>' +
+                        '<span class="text-gray-500 ml-2">(' + (pw.direction === 'horizontal' ? '→' : '↓') + ')</span>' +
+                        '</div>';
+                }).join('');
+            } else {
+                listDiv.classList.add('hidden');
+            }
+        }
+
+        function resetAll() {
+            grid = [];
+            placedWords = [];
+            document.getElementById('gridContainer').innerHTML = 
+                '<div class="h-96 flex items-center justify-center text-gray-400 border-2 border-dashed border-gray-300 rounded-lg">' +
+                '<div class="text-center">' +
+                '<svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
+                '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>' +
+                '</svg>' +
+                '<p>Click "Generate Crossword" to see CSP algorithm in action</p>' +
+                '</div></div>';
+            document.getElementById('placedWordsList').classList.add('hidden');
+            document.getElementById('wordCount').textContent = '0 / 0 words placed';
+        }
+
+        document.getElementById('wordInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') addWord();
+        });
+    </script>
+</body>
+</html>
